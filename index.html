@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="내 할 일">
+<meta name="theme-color" content="#ffffff">
+<title>내 할 일</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;display:flex;flex-direction:column}
+
+/* ── TOP BAR ── */
+.topbar{background:#fff;border-bottom:0.5px solid #e0e0e0;padding:0 1rem;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:relative}
+.topbar-title{font-size:17px;font-weight:600;position:absolute;left:50%;transform:translateX(-50%)}
+.topbar-stats{display:flex;gap:6px;margin-left:auto}
+.stat{background:#f0f0ee;border-radius:20px;padding:3px 10px;font-size:12px;color:#666}
+.stat span{font-weight:600;color:#1a1a1a}
+
+/* ── NOTIF BAR ── */
+.notif-bar{font-size:12px;color:#666;background:#fffbe6;border-bottom:0.5px solid #f0d060;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.notif-bar button{font-size:12px;padding:3px 10px;border:0.5px solid #ccc;border-radius:6px;background:#fff;cursor:pointer}
+
+/* ── CONTENT AREA ── */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.view{display:none;padding:12px 14px 16px}
+.view.active{display:block}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{background:#fff;border-top:0.5px solid #e0e0e0;display:flex;height:56px;flex-shrink:0;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:transparent;cursor:pointer;color:#aaa;font-size:10px;font-weight:500;padding:6px 0}
+.nav-btn.active{color:#1a1a1a}
+.nav-btn i{font-size:22px}
+
+/* ── CALENDAR ── */
+.cal-wrap{background:#fff;border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-nav-btn{background:#f5f5f3;border:none;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:15px;color:#555;line-height:1}
+.cal-month-label{font-size:16px;font-weight:600}
+.cal-legend{display:flex;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.cal-legend-item{display:flex;align-items:center;gap:4px;font-size:10px;color:#666}
+.cal-legend-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-dow{text-align:center;font-size:10px;font-weight:500;color:#bbb;padding:2px 0 5px}
+.cal-cell{min-height:46px;padding:3px;border-radius:8px;cursor:pointer;border:1.5px solid transparent;position:relative}
+.cal-cell:active{opacity:0.7}
+.cal-cell.other{opacity:0.3}
+.cal-cell.is-today{border-color:#1a1a1a !important}
+.cal-cell.is-sel{outline:2px solid #555;outline-offset:-2px}
+.cal-cell.bg-red{background:#FEE9E9}
+.cal-cell.bg-orange{background:#FFF3E0}
+.cal-cell.bg-green{background:#E8F5E9}
+.cal-day-num{font-size:12px;font-weight:600;line-height:1.3;text-align:center}
+.cal-cell.bg-red    .cal-day-num{color:#c0392b}
+.cal-cell.bg-orange .cal-day-num{color:#c85000}
+.cal-cell.bg-green  .cal-day-num{color:#2e7d32}
+.cal-hol-name{font-size:8px;line-height:1.2;color:#c0392b;font-weight:500;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cal-cell.bg-green .cal-hol-name{color:#2e7d32}
+.cal-todo-dots{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px;justify-content:center}
+.dot{width:4px;height:4px;border-radius:50%;flex-shrink:0}
+.dot.업무{background:#378ADD}.dot.개인{background:#1D9E75}
+.dot.공부{background:#7F77DD}.dot.기타{background:#888}.dot.done{background:#ccc}
+
+/* day panel */
+.day-panel{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.day-panel-title{font-size:13px;font-weight:600;color:#555;margin-bottom:8px}
+
+/* ── ADD FORM ── */
+.add-form{background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.form-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.form-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+input[type=text],input[type=date],select,textarea{width:100%;padding:9px 11px;font-size:15px;border:0.5px solid #ddd;border-radius:10px;background:#f9f9f7;color:#1a1a1a;outline:none;font-family:inherit;-webkit-appearance:none}
+input:focus,select:focus,textarea:focus{border-color:#888;background:#fff}
+textarea{resize:none;height:70px;line-height:1.5}
+.char-count{font-size:10px;color:#bbb;text-align:right;margin-top:2px}
+.btn-add{padding:9px 16px;font-size:14px;font-weight:600;background:#1a1a1a;color:#fff;border:none;border-radius:10px;cursor:pointer;white-space:nowrap}
+.btn-add:active{opacity:0.8}
+
+/* ── FILTERS ── */
+.filters{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filter-btn{padding:5px 13px;font-size:12px;border:0.5px solid #ddd;border-radius:20px;background:#fff;color:#666;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.filter-btn.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+
+/* ── TODO LIST ── */
+.todo-list{display:flex;flex-direction:column;gap:8px}
+.todo-item{background:#fff;border:0.5px solid #e8e8e8;border-radius:12px;padding:11px 12px;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+.todo-item-row{display:flex;align-items:flex-start;gap:10px}
+.todo-item.done{opacity:0.45}
+.todo-item.done .todo-title{text-decoration:line-through}
+.check-btn{width:22px;height:22px;border-radius:50%;border:1.5px solid #ccc;background:transparent;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:transparent;margin-top:1px}
+.check-btn.checked{background:#1a1a1a;border-color:#1a1a1a;color:#fff}
+.todo-body{flex:1;min-width:0}
+.todo-title{font-size:14px;color:#1a1a1a;word-break:break-all;line-height:1.4}
+.todo-note{font-size:12px;color:#888;margin-top:4px;line-height:1.5;white-space:pre-wrap;word-break:break-all}
+.todo-note-toggle{font-size:11px;color:#bbb;cursor:pointer;margin-top:3px;display:inline-block}
+.todo-meta{display:flex;gap:6px;align-items:center;margin-top:5px;flex-wrap:wrap}
+.cat-badge{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600}
+.cat-업무{background:#E6F1FB;color:#0C447C}
+.cat-개인{background:#E1F5EE;color:#085041}
+.cat-공부{background:#EEEDFE;color:#3C3489}
+.cat-기타{background:#F1EFE8;color:#444441}
+.dday{font-size:10px;color:#888}
+.dday.overdue{color:#A32D2D}
+.dday.today-due{color:#854F0B;font-weight:600}
+.dday.soon{color:#3B6D11}
+.del-btn{padding:4px 8px;background:transparent;border:none;cursor:pointer;color:#ccc;font-size:14px;flex-shrink:0;border-radius:8px}
+.del-btn:active{color:#A32D2D}
+.empty{text-align:center;padding:3rem 1rem;color:#bbb;font-size:14px}
+.todo-item.cal-highlight{border-color:#999;border-width:1px}
+
+@media(prefers-color-scheme:dark){
+  body{background:#111}
+  .topbar,.bottom-nav,.add-form,.todo-item,.cal-wrap,.day-panel{background:#1e1e1e;border-color:#2e2e2e}
+  .topbar{border-bottom-color:#2e2e2e}.bottom-nav{border-top-color:#2e2e2e}
+  .nav-btn.active{color:#f0f0f0}
+  .stat{background:#2a2a2a;color:#888}.stat span{color:#f0f0f0}
+  .cal-nav-btn{background:#2a2a2a;color:#aaa}
+  .cal-cell.is-today{border-color:#e0e0e0 !important}
+  .cal-cell.bg-red{background:#4a1515}.cal-cell.bg-red .cal-day-num,.cal-cell.bg-red .cal-hol-name{color:#ff8a80}
+  .cal-cell.bg-orange{background:#2d1f00}.cal-cell.bg-orange .cal-day-num{color:#ffb74d}
+  .cal-cell.bg-green{background:#1a3320}.cal-cell.bg-green .cal-day-num,.cal-cell.bg-green .cal-hol-name{color:#81c784}
+  input,select,textarea{background:#2a2a2a;color:#f0f0f0;border-color:#3a3a3a}
+  .btn-add{background:#f0f0f0;color:#111}
+  .filter-btn{background:#1e1e1e;color:#888;border-color:#2e2e2e}
+  .filter-btn.active{background:#f0f0f0;color:#111;border-color:#f0f0f0}
+  .check-btn.checked{background:#f0f0f0;border-color:#f0f0f0;color:#111}
+  .notif-bar{background:#2a2500;border-color:#5a4500;color:#bbb}
+  .notif-bar button{background:#2a2a2a;border-color:#444;color:#bbb}
+  .todo-item{box-shadow:none;border-color:#2a2a2a}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-title">✅ 내 할 일</div>
+  <div class="topbar-stats">
+    <div class="stat">전체 <span id="total-count">0</span></div>
+    <div class="stat">완료 <span id="done-count">0</span></div>
+  </div>
+</div>
+
+<!-- NOTIF BAR -->
+<div id="notif-bar" style="display:none" class="notif-bar">
+  <span>🔔 알림 허용이 필요합니다</span>
+  <button onclick="requestNotif()">허용</button>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- 달력 뷰 -->
+  <div id="view-cal" class="view active">
+    <div class="cal-wrap">
+      <div class="cal-nav">
+        <button class="cal-nav-btn" onclick="moveCal(-1)"><i class="ti ti-chevron-left"></i></button>
+        <div class="cal-month-label" id="cal-month-label"></div>
+        <button class="cal-nav-btn" onclick="moveCal(1)"><i class="ti ti-chevron-right"></i></button>
+      </div>
+      <div class="cal-legend">
+        <div class="cal-legend-item"><div class="cal-legend-dot" style="background:#FEE9E9"></div>공휴일·명절</div>
+        <div class="cal-legend-item"><div class="cal-legend-dot" style="background:#FFF3E0"></div>토·일</div>
+        <div class="cal-legend-item"><div class="cal-legend-dot" style="background:#E8F5E9"></div>대체공휴일</div>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+    <div class="day-panel" id="day-panel" style="display:none">
+      <div class="day-panel-title" id="day-panel-title"></div>
+      <div class="todo-list" id="cal-todo-list"></div>
+    </div>
+  </div>
+
+  <!-- 할일 뷰 -->
+  <div id="view-todo" class="view">
+    <div class="add-form">
+      <div class="form-row">
+        <input type="text" id="new-title" placeholder="새 할 일 입력..." />
+        <button class="btn-add" onclick="addTodo()"><i class="ti ti-plus"></i></button>
+      </div>
+      <div class="form-row2">
+        <select id="new-cat">
+          <option value="업무">💼 업무</option>
+          <option value="개인">🏠 개인</option>
+          <option value="공부">📚 공부</option>
+          <option value="기타">📌 기타</option>
+        </select>
+        <input type="date" id="new-date" min="2026-01-01" max="2030-12-31"/>
+      </div>
+      <textarea id="new-note" placeholder="세부 내용 (선택, 최대 1000자)" maxlength="1000" oninput="updateCharCount()"></textarea>
+      <div class="char-count"><span id="char-count">0</span>/1000</div>
+    </div>
+    <div class="filters">
+      <button class="filter-btn active" onclick="setFilter('all',this)">전체</button>
+      <button class="filter-btn" onclick="setFilter('active',this)">진행 중</button>
+      <button class="filter-btn" onclick="setFilter('done',this)">완료</button>
+      <button class="filter-btn" onclick="setFilter('업무',this)">💼 업무</button>
+      <button class="filter-btn" onclick="setFilter('개인',this)">🏠 개인</button>
+      <button class="filter-btn" onclick="setFilter('공부',this)">📚 공부</button>
+      <button class="filter-btn" onclick="setFilter('기타',this)">📌 기타</button>
+    </div>
+    <div class="todo-list" id="todo-list"></div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-cal" onclick="switchTab('cal')">
+    <i class="ti ti-calendar"></i>달력
+  </button>
+  <button class="nav-btn" id="nav-todo" onclick="switchTab('todo')">
+    <i class="ti ti-checklist"></i>할 일
+  </button>
+</nav>
+
+<script>
+const KEY='todo_app_mobile_v1';
+let todos=JSON.parse(localStorage.getItem(KEY)||'[]');
+let filter='all';
+const now=new Date();
+let calYear=now.getFullYear()<2026?2026:now.getFullYear()>2030?2030:now.getFullYear();
+let calMonth=now.getMonth();
+let calSel=null;
+
+/* ── HOLIDAY DATA 2026-2030 ── */
+const HOL={
+  '2026-01-01':{n:'신정',t:'H'},
+  '2026-02-16':{n:'설날연휴',t:'J'},'2026-02-17':{n:'설날',t:'J'},'2026-02-18':{n:'설날연휴',t:'J'},
+  '2026-03-01':{n:'삼일절',t:'H'},'2026-03-02':{n:'대체(삼일절)',t:'S'},
+  '2026-05-01':{n:'근로자의날',t:'H'},
+  '2026-05-05':{n:'어린이날',t:'H'},
+  '2026-05-24':{n:'부처님오신날',t:'H'},'2026-05-25':{n:'대체(부처님오신날)',t:'S'},
+  '2026-06-06':{n:'현충일',t:'H'},
+  '2026-07-17':{n:'제헌절',t:'H'},
+  '2026-08-15':{n:'광복절',t:'H'},'2026-08-17':{n:'대체(광복절)',t:'S'},
+  '2026-09-24':{n:'추석연휴',t:'J'},'2026-09-25':{n:'추석',t:'J'},'2026-09-26':{n:'추석연휴',t:'J'},
+  '2026-10-03':{n:'개천절',t:'H'},'2026-10-05':{n:'대체(개천절)',t:'S'},
+  '2026-10-09':{n:'한글날',t:'H'},
+  '2026-12-25':{n:'크리스마스',t:'H'},
+  '2027-01-01':{n:'신정',t:'H'},
+  '2027-02-06':{n:'설날연휴',t:'J'},'2027-02-07':{n:'설날',t:'J'},'2027-02-08':{n:'설날연휴',t:'J'},
+  '2027-02-09':{n:'대체(설날)',t:'S'},
+  '2027-03-01':{n:'삼일절',t:'H'},
+  '2027-05-01':{n:'근로자의날',t:'H'},
+  '2027-05-05':{n:'어린이날',t:'H'},
+  '2027-05-13':{n:'부처님오신날',t:'H'},
+  '2027-06-06':{n:'현충일',t:'H'},
+  '2027-07-17':{n:'제헌절',t:'H'},
+  '2027-08-15':{n:'광복절',t:'H'},'2027-08-16':{n:'대체(광복절)',t:'S'},
+  '2027-09-14':{n:'추석연휴',t:'J'},'2027-09-15':{n:'추석',t:'J'},'2027-09-16':{n:'추석연휴',t:'J'},
+  '2027-10-03':{n:'개천절',t:'H'},'2027-10-04':{n:'대체(개천절)',t:'S'},
+  '2027-10-09':{n:'한글날',t:'H'},'2027-10-11':{n:'대체(한글날)',t:'S'},
+  '2027-12-25':{n:'크리스마스',t:'H'},'2027-12-27':{n:'대체(크리스마스)',t:'S'},
+  '2028-01-01':{n:'신정',t:'H'},
+  '2028-01-26':{n:'설날연휴',t:'J'},'2028-01-27':{n:'설날',t:'J'},'2028-01-28':{n:'설날연휴',t:'J'},
+  '2028-03-01':{n:'삼일절',t:'H'},
+  '2028-04-12':{n:'국회의원선거',t:'H'},
+  '2028-05-01':{n:'근로자의날',t:'H'},
+  '2028-05-02':{n:'부처님오신날',t:'H'},
+  '2028-05-05':{n:'어린이날',t:'H'},
+  '2028-06-06':{n:'현충일',t:'H'},
+  '2028-07-17':{n:'제헌절',t:'H'},
+  '2028-08-15':{n:'광복절',t:'H'},
+  '2028-09-02':{n:'추석연휴',t:'J'},'2028-09-03':{n:'추석',t:'J'},'2028-09-04':{n:'추석연휴',t:'J'},
+  '2028-09-05':{n:'대체(추석)',t:'S'},
+  '2028-10-03':{n:'개천절',t:'H'},'2028-10-09':{n:'한글날',t:'H'},
+  '2028-12-25':{n:'크리스마스',t:'H'},
+  '2029-01-01':{n:'신정',t:'H'},
+  '2029-02-12':{n:'설날연휴',t:'J'},'2029-02-13':{n:'설날',t:'J'},'2029-02-14':{n:'설날연휴',t:'J'},
+  '2029-03-01':{n:'삼일절',t:'H'},
+  '2029-05-01':{n:'근로자의날',t:'H'},
+  '2029-05-05':{n:'어린이날',t:'H'},'2029-05-07':{n:'대체(어린이날)',t:'S'},
+  '2029-05-20':{n:'부처님오신날',t:'H'},'2029-05-21':{n:'대체(부처님오신날)',t:'S'},
+  '2029-06-06':{n:'현충일',t:'H'},
+  '2029-07-17':{n:'제헌절',t:'H'},
+  '2029-08-15':{n:'광복절',t:'H'},
+  '2029-09-22':{n:'추석연휴',t:'J'},'2029-09-23':{n:'추석',t:'J'},'2029-09-24':{n:'추석연휴',t:'J'},
+  '2029-10-03':{n:'개천절',t:'H'},'2029-10-09':{n:'한글날',t:'H'},
+  '2029-12-25':{n:'크리스마스',t:'H'},
+  '2030-01-01':{n:'신정',t:'H'},
+  '2030-02-02':{n:'설날연휴',t:'J'},'2030-02-03':{n:'설날',t:'J'},'2030-02-04':{n:'설날연휴',t:'J'},
+  '2030-02-05':{n:'대체(설날)',t:'S'},
+  '2030-03-01':{n:'삼일절',t:'H'},
+  '2030-05-01':{n:'근로자의날',t:'H'},
+  '2030-05-05':{n:'어린이날',t:'H'},'2030-05-06':{n:'대체(어린이날)',t:'S'},
+  '2030-05-09':{n:'부처님오신날',t:'H'},
+  '2030-06-06':{n:'현충일',t:'H'},
+  '2030-07-17':{n:'제헌절',t:'H'},
+  '2030-08-15':{n:'광복절',t:'H'},
+  '2030-09-12':{n:'추석연휴',t:'J'},'2030-09-13':{n:'추석',t:'J'},'2030-09-14':{n:'추석연휴',t:'J'},
+  '2030-10-03':{n:'개천절',t:'H'},'2030-10-09':{n:'한글날',t:'H'},
+  '2030-12-25':{n:'크리스마스',t:'H'},
+};
+
+function save(){localStorage.setItem(KEY,JSON.stringify(todos));}
+function fmt(d){
+  const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${dd}`;
+}
+
+/* ── NOTIFICATIONS ── */
+function initNotif(){
+  if(!('Notification' in window)) return;
+  if(Notification.permission==='default') document.getElementById('notif-bar').style.display='flex';
+  if(Notification.permission==='granted') checkNotifs();
+}
+function requestNotif(){
+  Notification.requestPermission().then(p=>{
+    document.getElementById('notif-bar').style.display='none';
+    if(p==='granted') checkNotifs();
+  });
+}
+function checkNotifs(){
+  if(Notification.permission!=='granted') return;
+  const today=fmt(new Date()),tmr=fmt(new Date(Date.now()+86400000));
+  todos.forEach(t=>{
+    if(t.done||!t.date) return;
+    if(t.date===today&&!t._nt){new Notification('📅 오늘 마감!',{body:t.title});t._nt=true;}
+    if(t.date===tmr  &&!t._nd){new Notification('⏰ 내일 마감 (D-1)',{body:t.title});t._nd=true;}
+  });
+  save();
+}
+setInterval(()=>{if(Notification.permission==='granted')checkNotifs();},600000);
+
+/* ── TABS ── */
+function switchTab(tab){
+  ['cal','todo'].forEach(t=>{
+    document.getElementById('view-'+t).classList.toggle('active',t===tab);
+    document.getElementById('nav-'+t).classList.toggle('active',t===tab);
+  });
+}
+
+/* ── TODO ── */
+function addTodo(){
+  const title=document.getElementById('new-title').value.trim();
+  if(!title) return;
+  todos.unshift({id:Date.now(),title,note:document.getElementById('new-note').value.trim(),
+    cat:document.getElementById('new-cat').value,date:document.getElementById('new-date').value,done:false});
+  document.getElementById('new-title').value='';
+  document.getElementById('new-note').value='';
+  document.getElementById('new-date').value='';
+  document.getElementById('char-count').textContent='0';
+  save(); render(); renderCal();
+}
+function toggle(id){const t=todos.find(x=>x.id===id);if(t){t.done=!t.done;save();render();renderCal();renderDayPanel();}}
+function del(id){todos=todos.filter(x=>x.id!==id);save();render();renderCal();renderDayPanel();}
+function toggleNote(id){const el=document.getElementById('note-'+id);if(el)el.style.display=el.style.display==='none'?'block':'none';}
+function updateCharCount(){document.getElementById('char-count').textContent=document.getElementById('new-note').value.length;}
+function setFilter(f,btn){filter=f;document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render();}
+
+function dday(s){
+  if(!s) return null;
+  const a=new Date();a.setHours(0,0,0,0);
+  const p=s.split('-');const b=new Date(+p[0],+p[1]-1,+p[2]);
+  const d=Math.round((b-a)/86400000);
+  if(d<0)  return{text:'D+'+Math.abs(d)+' 지남',cls:'overdue'};
+  if(d===0)return{text:'오늘 마감',cls:'today-due'};
+  if(d<=3) return{text:'D-'+d,cls:'soon'};
+  return{text:'D-'+d,cls:''};
+}
+
+function todoHTML(t){
+  const dd=dday(t.date);
+  const ddH=dd?`<span class="dday ${dd.cls}"><i class="ti ti-calendar" style="font-size:10px;vertical-align:-1px"></i> ${dd.text}</span>`:'';
+  const noteH=t.note?`<div id="note-${t.id}" class="todo-note" style="display:none">${t.note.replace(/</g,'&lt;')}</div><span class="todo-note-toggle" onclick="toggleNote(${t.id})">▸ 세부 내용</span>`:'';
+  const hi=calSel&&t.date===calSel?' cal-highlight':'';
+  return `<div class="todo-item${t.done?' done':''}${hi}">
+    <div class="todo-item-row">
+      <button class="check-btn${t.done?' checked':''}" onclick="toggle(${t.id})">${t.done?'✓':''}</button>
+      <div class="todo-body">
+        <div class="todo-title">${t.title.replace(/</g,'&lt;')}</div>
+        ${noteH}
+        <div class="todo-meta"><span class="cat-badge cat-${t.cat}">${t.cat}</span>${ddH}</div>
+      </div>
+      <button class="del-btn" onclick="del(${t.id})"><i class="ti ti-trash"></i></button>
+    </div>
+  </div>`;
+}
+
+function render(){
+  const cats=['업무','개인','공부','기타'];
+  const list=todos.filter(t=>{
+    if(filter==='active') return !t.done;
+    if(filter==='done')   return t.done;
+    if(cats.includes(filter)) return t.cat===filter;
+    return true;
+  });
+  document.getElementById('total-count').textContent=todos.length;
+  document.getElementById('done-count').textContent=todos.filter(x=>x.done).length;
+  const el=document.getElementById('todo-list');
+  el.innerHTML=list.length?list.map(todoHTML).join(''):'<div class="empty"><i class="ti ti-inbox" style="font-size:36px;display:block;margin:0 auto 10px"></i>할 일이 없습니다</div>';
+}
+
+/* ── CALENDAR ── */
+function moveCal(dir){
+  calMonth+=dir;
+  if(calMonth>11){calMonth=0;calYear++;}
+  if(calMonth<0) {calMonth=11;calYear--;}
+  calYear=Math.max(2026,Math.min(2030,calYear));
+  calSel=null;
+  document.getElementById('day-panel').style.display='none';
+  renderCal();
+}
+
+function renderCal(){
+  document.getElementById('cal-month-label').textContent=`${calYear}년 ${calMonth+1}월`;
+  const DOWS=['일','월','화','수','목','금','토'];
+  const todayStr=fmt(new Date());
+  const firstDow=new Date(calYear,calMonth,1).getDay();
+  const lastDay=new Date(calYear,calMonth+1,0).getDate();
+  const prevLast=new Date(calYear,calMonth,0).getDate();
+  let html=DOWS.map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  for(let i=0;i<firstDow;i++){
+    const day=prevLast-firstDow+1+i;
+    html+=cellHTML(day,fmt(new Date(calYear,calMonth-1,day)),true,todayStr);
+  }
+  for(let d=1;d<=lastDay;d++) html+=cellHTML(d,fmt(new Date(calYear,calMonth,d)),false,todayStr);
+  const remain=(7-(firstDow+lastDay)%7)%7;
+  for(let i=1;i<=remain;i++) html+=cellHTML(i,fmt(new Date(calYear,calMonth+1,i)),true,todayStr);
+  document.getElementById('cal-grid').innerHTML=html;
+}
+
+function cellHTML(day,ds,other,todayStr){
+  const hol=HOL[ds];
+  const p=ds.split('-');const dow=new Date(+p[0],+p[1]-1,+p[2]).getDay();
+  let bg='';
+  if(hol)                   bg=hol.t==='S'?'bg-green':'bg-red';
+  else if(dow===0||dow===6) bg='bg-orange';
+  const holName=hol?`<div class="cal-hol-name">${hol.n}</div>`:'';
+  const dots=todos.filter(t=>t.date===ds).map(t=>`<div class="dot ${t.done?'done':t.cat}"></div>`).join('');
+  const cls=['cal-cell',bg,other?'other':'',ds===todayStr?'is-today':'',ds===calSel?'is-sel':''].filter(Boolean).join(' ');
+  return `<div class="${cls}" onclick="selectDay('${ds}')">
+    <div class="cal-day-num">${day}</div>
+    ${holName}
+    <div class="cal-todo-dots">${dots}</div>
+  </div>`;
+}
+
+function selectDay(ds){
+  calSel=calSel===ds?null:ds;
+  renderCal(); renderDayPanel();
+}
+function renderDayPanel(){
+  if(!calSel){document.getElementById('day-panel').style.display='none';return;}
+  const p=calSel.split('-');
+  const dayTodos=todos.filter(t=>t.date===calSel);
+  document.getElementById('day-panel-title').textContent=`${p[0]}년 ${+p[1]}월 ${+p[2]}일 (${dayTodos.length}건)`;
+  document.getElementById('cal-todo-list').innerHTML=dayTodos.length
+    ?dayTodos.map(todoHTML).join('')
+    :'<div class="empty" style="padding:1rem">이 날 할 일이 없습니다</div>';
+  document.getElementById('day-panel').style.display='';
+}
+
+document.getElementById('new-title').addEventListener('keydown',e=>{if(e.key==='Enter')addTodo();});
+render(); renderCal(); initNotif();
+</script>
+</body>
+</html>
